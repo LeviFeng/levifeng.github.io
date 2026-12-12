@@ -41,6 +41,14 @@ Remove `draft: true` when ready. A draft inside `posts/` is omitted from the sit
 
 Choose `network`, `hill`, `gradient`, `chip`, or `layers` for a built-in cover. For a custom cover, put a file in `public/images/` and set `cover: images/my-cover.webp`. Use `![An accessible description](../images/my-cover.webp)` inside a post. Use fenced code blocks with a language name for highlighting. Two or more second-level headings generate a table of contents.
 
+## Reading and navigation
+
+- Press Ctrl+K or ⌘K to search post titles, topics and full text. Use the arrow keys and Enter to pick a result. Escape closes the panel.
+- The first visit follows the device theme. The icon in the header saves a manual choice. Choose **Use system theme** in search to follow the device again.
+- Hover over the homepage grid or touch a point to inspect its coordinates. Pause the surface to compare points on a fixed shape.
+- The table of contents tracks sections in the right margin on wide screens. On smaller displays, open **On this page** below the title. Reading time is estimated at 210 words per minute plus three seconds per nonempty code line.
+- To highlight lines, put a range after the language in a code fence, for example `js {2-4,7}`. Narrow screens wrap long lines by default. The wrap icon toggles that setting for a single block. **Copy** keeps the original line breaks and omits the displayed numbers.
+
 ## Preview and check
 
 `pnpm examples` builds a separate preview in `dist-examples/` with the optional example posts from the local, ignored `examples/` folder. These posts never enter the public build. To adapt an example for your blog, copy its Markdown file to `posts/` and edit the contents there.

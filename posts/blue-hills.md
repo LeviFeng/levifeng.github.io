@@ -27,7 +27,7 @@ A useful landmark is one width away from the peak. At that point on the centerli
 
 An SVG drawing needs just two coordinates. Here is the projection used in the small demo.
 
-```js
+```js {3}
 function project(u, v, z) {
   const x = 125 + 390 * u - 100 * v
   const y = 124 + 98 * v - 140 * z
@@ -47,7 +47,7 @@ Try watching the blue dot near the peak on the home page. It moves with the grid
 
 The build script saves a still drawing as SVG. In the browser, a canvas reads the original points from that drawing and adds a small offset to each one. Here is the vertical part of the motion at full strength, away from the top edge.
 
-```js
+```js {2-3}
 function wave(u, v, seconds) {
   return 9 * Math.sin(8 * u + 3 * v - 0.86 * seconds)
        + 5 * Math.sin(5 * u - 5 * v + 0.54 * seconds)
@@ -57,5 +57,7 @@ function wave(u, v, seconds) {
 The first wave travels roughly to the right, and the second crosses it at an angle. Together they can move a point by at most 14 drawing units. Each frame starts from the same original coordinates. If you added the offset to the previous frame instead, the shape would depend on how many frames the browser happened to draw.
 
 Move the pointer over the grid and a small patch rises toward it. The effect fades to zero at the edge of a circle, so the rest of the landscape keeps moving undisturbed.
+
+The readout in the bottom left follows the nearest grid point. Its $x$ and $y$ values are the grid coordinates $u$ and $v$. The $z$ value is the current height divided by 166, the amplitude of the tallest Gaussian. Pause the animation and move along a ridge to see how the height changes without the waves moving under your pointer.
 
 The [drawing code](https://github.com/LeviFeng/levifeng.github.io/blob/main/scripts/art.mjs) and the [animation code](https://github.com/LeviFeng/levifeng.github.io/blob/main/public/terrain.js) live in separate files. If you want to experiment, try removing the second wave. The regularity of the first one becomes much easier to see.

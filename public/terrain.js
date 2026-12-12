@@ -7,6 +7,8 @@
   if (!ctx) return
 
   const toggle = area.querySelector('.motion')
+  const coordinates = area.querySelector('.coordinates')
+  const values = coordinates.querySelectorAll('b')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const ridges = [...area.querySelectorAll('.ridge')]
   if (!ridges.length) return
@@ -17,7 +19,7 @@
     const u = j / cols, v = i / rows
     const a = 8*u + 3*v, b = 5*u - 5*v
     return {
-      x, y, originX: x, originY: y,
+      x, y, u, v, originX: x, originY: y,
       // Precompute the spatial terms of two crossing waves.
       ax: Math.sin(a), ay: Math.cos(a), bx: Math.sin(b), by: Math.cos(b),
       lift: Math.max(0, Math.min(1, (y-10)/45)),
@@ -101,6 +103,54 @@
     node(x,y,3.4,alpha)
   }
 
+  // Rows run left to right. Check the slope in front of the sample at its
+  // projected x so the readout doesn't jump to the far side of a ridge.
+  function behindRidge(p, rowIndex) {
+    for (let i=rowIndex+1;i<=rows;i++) {
+      const row=grid[i]
+      if (p.x<row[0].x || p.x>row[cols].x) continue
+      let left=0, right=cols
+      while (right-left>1) {
+        const mid=(left+right)>>1
+        if (row[mid].x<p.x) left=mid
+        else right=mid
+      }
+      const a=row[left], b=row[right]
+      const y=a.y+(b.y-a.y)*(p.x-a.x)/(b.x-a.x)
+      if (y<p.y) return true
+    }
+    return false
+  }
+
+  // Sample the nearest visible vertex, using the same height scale as art.mjs.
+  // Also works while paused, without starting a new animation loop.
+  function probe() {
+    let nearest, distance = 34**2
+    if (pointer.active) {
+      for (let i=rows;i>=0;i--) {
+        for (const p of grid[i]) {
+          const d = (p.x-pointer.x)**2 + (p.y-pointer.y)**2
+          if (d<distance && !behindRidge(p,i)) { nearest=p; distance=d }
+        }
+      }
+    }
+    coordinates.classList.toggle('visible',!!nearest)
+    if (!nearest) return
+    const {u,v,x,y,originY,height} = nearest
+    const z = height + (originY-y)/166
+    const sample = [u,v,z]
+    for(let i=0;i<3;i++){
+      const label = sample[i].toFixed(3)
+      if (values[i].textContent!==label) values[i].textContent=label
+    }
+    node(x,y,5.3,1)
+    ctx.beginPath()
+    ctx.arc(x,y,9,0,Math.PI*2)
+    ctx.strokeStyle = accent
+    ctx.globalAlpha = .65
+    ctx.stroke()
+  }
+
   function paint() {
     ctx.clearRect(0,0,600,318)
     ctx.lineWidth = weight
@@ -113,6 +163,7 @@
     }
     trace(grid[Math.round(.47*rows)],time/12+.16)
     trace(grid[Math.round(.81*rows)],time/16+.63)
+    probe()
     ctx.globalAlpha = 1
   }
 
@@ -150,6 +201,7 @@
   function sync() {
     cancelAnimationFrame(frame)
     last = 0
+    clearPoint()
     if (visible && !paused && !document.hidden && !document.querySelector('dialog[open]')) {
       frame = requestAnimationFrame(update)
     }
@@ -163,17 +215,25 @@
     sync()
   }
   function point(event) {
-    if (paused || event.target.closest('button')) return
+    if (event.target.closest('button')) return clearPoint()
     const rect = area.getBoundingClientRect()
     pointer.x = (event.clientX-rect.left) * 600/rect.width
     pointer.y = (event.clientY-rect.top) * 318/rect.height
     pointer.active = true
+    if (paused) paint()
+  }
+  function clearPoint() {
+    if (!pointer.active) return
+    pointer.active = false
+    paint()
   }
   area.addEventListener('pointermove', point)
   area.addEventListener('pointerdown', point)
-  for(const event of ['pointerleave','pointercancel','pointerup']) {
-    area.addEventListener(event,()=>{pointer.active=false})
-  }
+  area.addEventListener('pointerleave',clearPoint)
+  area.addEventListener('pointercancel',clearPoint)
+  area.addEventListener('pointerup',e=>{if(e.pointerType==='touch')clearPoint()})
+  window.addEventListener('blur',clearPoint)
+  window.addEventListener('scroll',clearPoint,{passive:true})
   reduced.addEventListener('change',()=>{
     if (reduced.matches) paused = true
     sync()

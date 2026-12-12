@@ -11,13 +11,44 @@ import {templates,escape,icon} from './views.mjs'
 
 const read = f=>readFileSync(f,'utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')
 const md = MarkdownIt({html:false, linkify:true}).use(katex,{trust:false,throwOnError:false})
+// Preserve syntax styling across line breaks in strings and multiline comments.
+// The actual newlines stay in textContent so Copy always returns the source.
+function numberLines(code,info){
+  const marks=info.match(/\{([\d, -]+)\}/)?.[1].split(',').map(s=>s.split('-').map(Number))||[]
+  const stack=[]
+  return code.split('\n').map((line,i,lines)=>{
+    if(!line && i===lines.length-1)return ''
+    const start=stack.join('')
+    for(const [tag] of line.matchAll(/<\/?span\b[^>]*>/g)){
+      if(tag==='</span>')stack.pop()
+      else stack.push(tag)
+    }
+    const marked=marks.some(([lo,hi=lo])=>i+1>=lo&&i+1<=hi)
+    return `<span class="code-line${marked?' marked':''}" data-line="${i+1}">${start}${line}${'</span>'.repeat(stack.length)}</span>`
+  }).join('\n')
+}
 md.renderer.rules.fence = (tokens,i)=>{
   const t=tokens[i], lang=t.info.trim().split(' ')[0]
   const code = hljs.getLanguage(lang)?hljs.highlight(t.content,{language:lang}).value:escape(t.content)
-  return `<div class="code"><div><span>${escape(lang||'text')}</span><button aria-label="Copy code" data-copy>${icon('copy',15)}${icon('check',16)}<span>Copy</span></button></div><pre><code>${code}</code></pre></div>`
+  return `<div class="code"><div><span>${escape(lang||'text')}</span>
+    <button type="button" data-wrap aria-pressed="false" aria-label="Wrap lines" title="Wrap lines">${icon('wrap',17)}</button>
+    <button type="button" aria-label="Copy code" data-copy>${icon('copy',15)}${icon('check',16)}<span>Copy</span></button></div><pre><code>${numberLines(code,t.info)}</code></pre></div>`
 }
 md.renderer.rules.table_open=()=>'<div class="table-wrap"><table>'
 md.renderer.rules.table_close=()=>'</table></div>'
+function readingMinutes(tokens){
+  // Allow 210 words per minute plus three seconds per non-empty line of code.
+  let words=0, lines=0
+  for(const t of tokens){
+    if(t.type==='fence'||t.type==='code_block')lines+=t.content.split('\n').filter(s=>s.trim()).length
+    if(t.type==='inline' && t.content!=='[hill-demo]'){
+      for(const part of t.children){
+        if(part.type==='text'||part.type==='code_inline')words+=part.content.match(/\S+/g)?.length||0
+      }
+    }
+  }
+  return Math.max(1,Math.ceil(words/210+lines/20))
+}
 function parseArticle(file, demo) {
   const source=read(file)
   const head=source.match(/^---\n([\s\S]*?)\n---\n/)
@@ -43,7 +74,7 @@ function parseArticle(file, demo) {
   const cover=data.cover||'network'
   const builtin=['network','gradient','layers','chip','hill'].includes(cover)
   if(!builtin && (!/^images\/[\w-]+\.(png|webp|jpg|jpeg|svg)$/.test(cover)||!existsSync('public/'+cover))) throw Error('找不到封面 '+cover)
-  return {title,summary,date,category,demo,cover:builtin?cover+'.svg':cover,
+  return {title,summary,date,category,demo,minutes:readingMinutes(tokens),cover:builtin?cover+'.svg':cover,
     path:'posts/'+slug+'.html',html,toc,text:content.replace(/\s+/g,' ')}
 }
 function getArticles(preview){

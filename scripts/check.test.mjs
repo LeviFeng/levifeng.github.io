@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import {parse} from 'yaml'
+import MarkdownIt from 'markdown-it'
 
 const folder='dist-live'
 const load=path=>readFileSync(folder+'/'+path,'utf8')
@@ -35,6 +36,7 @@ test('Only the homepage animates the fallback landscape',()=>{
   assert.match(home,/<script src="terrain\.js\?v=[a-f0-9]+" defer>/)
   assert.match(home,/<button hidden [^>]*class="motion" [^>]*aria-label="Pause animation"/)
   assert.match(home,/<canvas [^>]*aria-hidden="true"/)
+  assert.match(home,/<div class="coordinates" aria-hidden="true">/)
   assert.match(home,/<g class="static-mesh"/)
   const rows=[...home.matchAll(/<polyline points="([^"]+)" class="ridge"/g)]
   assert.ok(rows.length>1)
@@ -42,6 +44,43 @@ test('Only the homepage animates the fallback landscape',()=>{
   assert.ok(widths[0]>1 && widths.every(w=>w===widths[0]))
   for(const page of pages){
     if(page!=='index.html')assert.doesNotMatch(load(page),/<script src="[^"]*terrain\.js/)
+  }
+})
+test('The command palette links match the searchable posts on each page',()=>{
+  for(const path of pages){
+    const html=load(path)
+    const entries=JSON.parse(html.match(/id="search-data">(.+?)<\/script>/)[1])
+    const links=[...html.matchAll(/<a href="([^"]+)" role="option" tabindex="-1" id="result-\d+"/g)]
+    const prefix=path.startsWith('posts/')||path.startsWith('posts\\')?'../':''
+    assert.deepEqual(links.map(m=>m[1]),entries.map(item=>prefix+item.path))
+    assert.match(html,/role="combobox"[^>]*aria-controls="results"/)
+    for(const id of ['switch-mode','system-mode','go-home'])assert.ok(html.includes(`id="${id}"`))
+  }
+})
+test('Reading times, section links and code samples survive the Markdown build',()=>{
+  const md=new MarkdownIt()
+  for(const path of pages.filter(p=>/^posts[\\/]/.test(p))){
+    const html=load(path)
+    assert.match(html,/<span class="duration">[1-9]\d* min read<\/span>/)
+    const headings=[...html.matchAll(/<h2 id="(section-\d+)">/g)].map(m=>m[1])
+    const links=[...html.matchAll(/<a href="#(section-\d+)">/g)].map(m=>m[1])
+    assert.deepEqual(links,headings.length>1?headings:[])
+    const source=readFileSync(path.replace(/\.html$/,'.md'),'utf8').replace(/\r\n/g,'\n')
+      .replace(/^\uFEFF?---\n[\s\S]*?\n---\n/,'')
+    const fences=md.parse(source,{}).filter(t=>t.type==='fence')
+    const blocks=[...html.matchAll(/<div class="code">[\s\S]*?<pre><code>([\s\S]*?)<\/code><\/pre>/g)]
+    assert.equal(blocks.length,fences.length)
+    blocks.forEach(([block,code],i)=>{
+      assert.match(block,/data-wrap/)
+      assert.match(block,/data-copy/)
+      // Line numbers and highlighting must never change the text being copied.
+      const copied=code.replace(/<\/?span\b[^>]*>/g,'').replace(/&(amp|lt|gt|quot|#39|#x27);/g,(_,k)=>
+        ({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",'#x27':"'"})[k])
+      assert.equal(copied,fences[i].content)
+      for(const line of code.split('\n')){
+        assert.equal((line.match(/<span\b/g)||[]).length,(line.match(/<\/span>/g)||[]).length)
+      }
+    })
   }
 })
 test('Feed, sitemap and search cover only public posts',()=>{
