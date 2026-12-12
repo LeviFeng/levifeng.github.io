@@ -27,7 +27,7 @@ A useful landmark is one width away from the peak. At that point on the centerli
 
 An SVG drawing needs just two coordinates. Here is the projection used in the small demo.
 
-```js {3}
+```js
 function project(u, v, z) {
   const x = 125 + 390 * u - 100 * v
   const y = 124 + 98 * v - 140 * z
@@ -47,7 +47,7 @@ Try watching the blue dot near the peak on the home page. It moves with the grid
 
 The build script saves a still drawing as SVG. In the browser, a canvas reads the original points from that drawing and adds a small offset to each one. Here is the vertical part of the motion at full strength, away from the top edge.
 
-```js {2-3}
+```js
 function wave(u, v, seconds) {
   return 9 * Math.sin(8 * u + 3 * v - 0.86 * seconds)
        + 5 * Math.sin(5 * u - 5 * v + 0.54 * seconds)

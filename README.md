@@ -47,7 +47,7 @@ Choose `network`, `hill`, `gradient`, `chip`, or `layers` for a built-in cover. 
 - The first visit follows the device theme. The icon in the header saves a manual choice. Choose **Use system theme** in search to follow the device again.
 - Hover over the homepage grid or touch a point to inspect its coordinates. Pause the surface to compare points on a fixed shape.
 - The table of contents tracks sections in the right margin on wide screens. On smaller displays, open **On this page** below the title. Reading time is estimated at 210 words per minute plus three seconds per nonempty code line.
-- To highlight lines, put a range after the language in a code fence, for example `js {2-4,7}`. Narrow screens wrap long lines by default. The wrap icon toggles that setting for a single block. **Copy** keeps the original line breaks and omits the displayed numbers.
+- Narrow screens wrap long lines by default. The wrap icon toggles that setting for a single block. **Copy** keeps the original line breaks and omits the displayed numbers.
 
 ## Preview and check
 

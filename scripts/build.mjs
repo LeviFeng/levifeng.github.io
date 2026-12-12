@@ -13,8 +13,7 @@ const read = f=>readFileSync(f,'utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n
 const md = MarkdownIt({html:false, linkify:true}).use(katex,{trust:false,throwOnError:false})
 // Preserve syntax styling across line breaks in strings and multiline comments.
 // The actual newlines stay in textContent so Copy always returns the source.
-function numberLines(code,info){
-  const marks=info.match(/\{([\d, -]+)\}/)?.[1].split(',').map(s=>s.split('-').map(Number))||[]
+function numberLines(code){
   const stack=[]
   return code.split('\n').map((line,i,lines)=>{
     if(!line && i===lines.length-1)return ''
@@ -23,8 +22,7 @@ function numberLines(code,info){
       if(tag==='</span>')stack.pop()
       else stack.push(tag)
     }
-    const marked=marks.some(([lo,hi=lo])=>i+1>=lo&&i+1<=hi)
-    return `<span class="code-line${marked?' marked':''}" data-line="${i+1}">${start}${line}${'</span>'.repeat(stack.length)}</span>`
+    return `<span class="code-line" data-line="${i+1}">${start}${line}${'</span>'.repeat(stack.length)}</span>`
   }).join('\n')
 }
 md.renderer.rules.fence = (tokens,i)=>{
@@ -32,7 +30,7 @@ md.renderer.rules.fence = (tokens,i)=>{
   const code = hljs.getLanguage(lang)?hljs.highlight(t.content,{language:lang}).value:escape(t.content)
   return `<div class="code"><div><span>${escape(lang||'text')}</span>
     <button type="button" data-wrap aria-pressed="false" aria-label="Wrap lines" title="Wrap lines">${icon('wrap',17)}</button>
-    <button type="button" aria-label="Copy code" data-copy>${icon('copy',15)}${icon('check',16)}<span>Copy</span></button></div><pre><code>${numberLines(code,t.info)}</code></pre></div>`
+    <button type="button" aria-label="Copy code" data-copy>${icon('copy',15)}${icon('check',16)}<span>Copy</span></button></div><pre><code>${numberLines(code)}</code></pre></div>`
 }
 md.renderer.rules.table_open=()=>'<div class="table-wrap"><table>'
 md.renderer.rules.table_close=()=>'</table></div>'

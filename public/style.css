@@ -164,8 +164,6 @@ pre{font-size:14px;padding:16px 20px;margin:0;line-height:1.8;color:var(--ink);t
  content:attr(data-line);position:absolute;left:0;top:0;width:3.1em;text-align:right;user-select:none;
  font-size:.85em;line-height:2.118;color:var(--muted);opacity:.78
 }
-.code-line.marked{background:var(--wash);box-shadow:inset 2px 0 var(--blue)}
-.code-line.marked::before{color:var(--blue);opacity:1}
 .code.wrapped pre code{width:100%}
 .code.wrapped .code-line{white-space:pre-wrap;overflow-wrap:anywhere}
 .hljs-comment,.hljs-meta{color:var(--muted)}

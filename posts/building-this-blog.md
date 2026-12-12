@@ -41,7 +41,7 @@ npm install markdown-it yaml
 
 Save this small script as `build.mjs`. The first step is easy to miss. The block between the dashed lines is metadata, so the script needs to separate it from the body before rendering the Markdown.
 
-```js {6,12}
+```js
 import { readFileSync, writeFileSync } from 'node:fs'
 import MarkdownIt from 'markdown-it'
 import { parse } from 'yaml'
