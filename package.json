@@ -1,0 +1,24 @@
+{
+  "name": "levi-feng-blog",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "examples": "node scripts/build.mjs --examples",
+    "dev": "node scripts/preview.mjs",
+    "test": "node scripts/build.mjs --check && node --test scripts/check.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@mdit/plugin-katex": "1.2.1",
+    "highlight.js": "11.12.0",
+    "katex": "0.19.1",
+    "markdown-it": "15.0.3",
+    "yaml": "2.9.1"
+  }
+}

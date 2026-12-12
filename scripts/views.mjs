@@ -1,0 +1,115 @@
+import {landscape} from './art.mjs'
+export const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const svgPaths = {
+ search:'<circle cx="10.8" cy="10.8" r="7.4"/><path d="m16.5 16.5 4.5 4.5"/>',
+ moon:'<path d="M21 13a9 9 0 0 1-10-10A9.2 9.2 0 1 0 21 13Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 19l-1.5-1.5M5 19l1.5-1.5M19 5l-1.5 1.5"/>',
+ rss:'<path d="M4 4a16 16 0 0 1 16 16M4 10.5a9.5 9.5 0 0 1 9.5 9.5"/><circle cx="5.2" cy="18.8" r="1.2" fill="currentColor"/>',
+ right:'<path d="M3.5 12h17m-7-7 7 7-7 7"/>',
+ northeast:'<path d="M5 19 19 5M6 5h13v13"/>',
+ left:'<path d="M20 12H4m7-7-7 7 7 7"/>',
+ up:'<path d="M12 21V4m-7 7 7-7 7 7"/>',
+ close:'<path d="M5 5 19 19M19 5 5 19"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16H3V3h12v1"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',
+ github:'<path d="M9 21.5v-3.2c0-1 .1-1.6.6-2.1-3.3-.4-6-1.5-6-6.2a4.8 4.8 0 0 1 1.3-3.4c-.2-.9-.4-2.2.2-3.6 1.6 0 3.3 1.1 4.1 1.5a14 14 0 0 1 5.6 0C15.6 4.1 17.3 3 18.9 3c.6 1.4.4 2.7.2 3.6a4.8 4.8 0 0 1 1.3 3.4c0 4.7-2.7 5.8-6 6.2.5.5.6 1.2.6 2.1v3.2M9 19c-3.8 1-4.5-1-5-2-.4-.8-1-1.2-2-1.5"/>'
+}
+export const icon = (name,s=20)=>`<svg class="i-${name}" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${svgPaths[name]}</svg>`
+
+export function templates(site, articles, mark, aboutText) {
+ const name=escape(site.name),intro=escape(site.intro)
+ const github = site.github ? `<a href="https://github.com/${escape(site.github)}" target="_blank" rel="noopener">${icon('github',18)} GitHub</a>`:''
+ const searchIndex=JSON.stringify(articles.map(({title,category,path,summary,text})=>({title,category,path,summary,text}))).replaceAll('<','\\u003c')
+ const meta = a => `<div class="meta"><time datetime="${a.date}">${new Date(a.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</time><i></i><span>${escape(a.category)}</span>${a.demo?'<i></i><span>Preview</span>':''}</div>`
+ const list = items => items.map(a=>`<a class="entry" href="${a.path}" data-category="${escape(a.category)}">
+   <img src="${escape(a.cover)}" alt="" width="180" height="108">
+   <div class="entry-body"><h3>${escape(a.title)}</h3><p>${escape(a.summary)}</p>${meta(a)}</div>
+   ${icon('northeast',20)}
+ </a>`).join('')||'<p class="muted">The first post is on its way.</p>'
+ const rss=`<a href="feed.xml" data-rss>${icon('rss',17)}RSS Feed</a>`
+ function page(pagePath,title,content,article=null){
+  const prefix=article?'../':''
+  const desc=escape(article?.summary||site.intro)
+  const fullTitle=title?escape(title)+' · '+name:name+' · Personal Blog'
+  const canonical=escape(site.url+'/'+(pagePath==='index.html'?'':pagePath))
+  const active=article?'posts.html':pagePath
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${fullTitle}</title>
+<meta name="author" content="${name}">
+<meta name="description" content="${desc}">
+${site.preview||pagePath==='404.html'?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${canonical}">`}
+<meta property="og:title" content="${fullTitle}">
+<meta property="og:type" content="${article?'article':'website'}">
+<meta property="og:description" content="${desc}">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="${canonical}">
+${article?`<meta property="article:published_time" content="${article.date}">`:''}
+<link rel="icon" href="${prefix}mark.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="${name}" href="${prefix}feed.xml">
+<script>try{if(localStorage.getItem('blog-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+<link rel="stylesheet" href="${prefix}style.css">
+${article?.html.includes('class="katex')?`<link rel="stylesheet" href="${prefix}math/katex.min.css">`:''}
+<script src="${prefix}site.js" defer></script>
+</head>
+<body id="top" data-prefix="${prefix}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="wrap bar">
+<a class="brand" href="${prefix}index.html">${mark}${name}</a>
+<nav aria-label="Main navigation">${[['index.html','Home'],['posts.html','Writing'],['about.html','About']].map(([file,label])=>`<a href="${prefix}${file}" ${active===file?'aria-current="page"':''}>${label}</a>`).join('')}</nav>
+<div class="tools">
+<button class="icon" id="search" aria-label="Search posts" title="Search posts (Ctrl / ⌘ + K)">${icon('search',21)}</button>
+<button class="icon" id="theme" aria-label="Toggle theme" title="Toggle theme">${icon('moon',20)}${icon('sun',21)}</button>
+</div>
+</div></header>
+<main id="main" class="wrap">${content}</main>
+<footer class="wrap"><span>© ${new Date().getFullYear()} ${name}</span>
+<div>${rss.replace('href="feed','href="'+prefix+'feed')}<a href="#top" aria-label="Back to top" title="Back to top">${icon('up',17)}</a></div></footer>
+<dialog id="finder" aria-label="Search posts">
+<div class="search-line">${icon('search',22)}<input type="search" placeholder="Search posts, topics, or keywords…" autocomplete="off" aria-label="Search terms" autofocus><button class="icon" data-close aria-label="Close">${icon('close')}</button></div>
+<div id="results" aria-live="polite"></div></dialog>
+<dialog id="subscribe" aria-label="RSS Feed">
+<div class="dialog-heading"><h2>RSS Feed</h2><button class="icon" data-close aria-label="Close">${icon('close')}</button></div>
+<p>${site.preview?'This feed is a local preview. The public feed URL will appear here after deployment.':'Add this address to your RSS reader to get new posts.'}</p>
+<div class="feed-row"><input readonly aria-label="Feed address"><button class="primary">Copy</button></div>
+<a href="${prefix}feed.xml">Open XML feed ${icon('northeast',14)}</a></dialog>
+<script type="application/json" id="search-data">${searchIndex}</script>
+</body></html>`
+ }
+ function home(){
+  return page('index.html','',`<section class="hero">
+   <div class="hero-copy"><h1>${name}<span>.</span></h1>
+   <p>${intro}</p>
+   <div class="links">${github||`<a href="about.html">About me ${icon('northeast',15)}</a>`}<b></b>${rss}</div></div>
+   ${landscape()}
+  </section>
+  <section class="latest"><div class="section-title"><h2>Latest posts</h2><a href="posts.html">View all posts ${icon('right',17)}</a></div>
+  ${list(articles.slice(0,4))}</section>`)
+ }
+ function archive(){
+  const tags = ['All',...new Set(articles.map(p=>p.category))]
+  return page('posts.html','All posts',`<section class="archive"><h1>All posts</h1>
+  <div class="filters" role="group" aria-label="Filter by topic">${tags.map((tag,i)=>`<button aria-pressed="${!i}">${escape(tag)}</button>`).join('')}</div>
+  <div class="entries">${list(articles)}</div></section>`)
+ }
+ function about(){
+  return page('about.html','About me',`<section class="about"><h1>About me<span>.</span></h1>
+  <div class="prose">${aboutText}</div>
+  <div class="links">${github}${site.email?`<a href="mailto:${escape(site.email)}">${escape(site.email)}</a>`:''}${rss}</div>
+  </section>`)
+ }
+ function post(a,index) {
+  const next=articles[index+1]||articles[0]
+  return page(a.path,a.title,`<article><a class="back" href="../posts.html">${icon('left',16)}All posts</a>
+    <h1>${escape(a.title)}</h1>${meta(a)}
+    ${a.toc.length>1?`<details><summary>On this page</summary><ol>${a.toc.map(([id,label])=>`<li><a href="#${id}">${escape(label)}</a></li>`).join('')}</ol></details>`:''}
+    <div class="prose">${a.html}</div>
+    <div class="end">${next===a?'':`<a href="../${next.path}">Read next · ${escape(next.title)} ${icon('right',16)}</a>`}<button id="share">${icon('copy',16)}<span>Copy link</span></button></div>
+   </article>`,a)
+ }
+ const missing=()=> page('404.html','Page not found',`<section class="about"><h1>404<span>.</span></h1><p>This page could not be found.</p><a href="index.html">Back home ${icon('right',16)}</a></section>`).replace('<head>',`<head><base href="${escape(site.url)}/">`)
+ return {home,archive,about,post,missing}
+}

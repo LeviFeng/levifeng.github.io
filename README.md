@@ -1,2 +1,56 @@
-# levifeng.github.io
-Levi Feng's personal blog on machine learning and software engineering.
+# Levi Feng
+
+An English-language static blog. Posts are Markdown files, the homepage illustration is generated SVG, and search runs in the browser. Fonts, JavaScript, styles, and math rendering assets are served locally.
+
+## Read and edit
+
+Open `dist/index.html` in a browser after a local build. The prebuilt copy works offline. On a machine with Node.js 24 and pnpm 11.25.0, these commands start a development preview from the project root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Visit [the preview](http://127.0.0.1:4176/). Save a post and refresh the tab to see changes. Stop with Ctrl+C. If packages are already installed, `node scripts/preview.mjs` works directly. After changing the build scripts themselves, restart the preview process.
+
+- Edit `site.json` for the name, introduction, and optional GitHub login, email, or canonical URL. Only use details you want readers to see. An empty URL uses the address supplied by GitHub Pages.
+- Edit `about.md` for your bio.
+- Create `posts/my-first-post.md` to write a post. Use lowercase ASCII letters, digits, and hyphens for its filename. The filename sets its permanent link. Keep private notes in the ignored `drafts/` directory.
+- Use `node scripts/build.mjs` to regenerate `dist` without running a server. Generated output is replaced on each build. Edit the source files instead of the output.
+
+## Post template
+
+```markdown
+---
+title: "A question about attention"
+date: 2026-12-12
+summary: "What can three small vectors tell us about a language model?"
+category: Machine Learning
+cover: network
+draft: true
+---
+
+Write the opening paragraph here.
+
+## The example
+
+Inline math uses $x^2$. Place display equations between two lines of $$.
+```
+
+Remove `draft: true` when ready. A draft inside `posts/` is omitted from the site but its source is still public if committed to a public repository. The date controls sorting, not scheduling.
+
+Choose `network`, `hill`, `gradient`, `chip`, or `layers` for a built-in cover. For a custom cover, put a file in `public/images/` and set `cover: images/my-cover.webp`. Use `![An accessible description](../images/my-cover.webp)` inside a post. Use fenced code blocks with a language name for highlighting. Two or more second-level headings generate a table of contents.
+
+## Preview and check
+
+`pnpm examples` builds a separate preview in `dist-examples/` with the optional example posts from the local, ignored `examples/` folder. These posts never enter the public build. To adapt an example for your blog, copy its Markdown file to `posts/` and edit the contents there.
+
+`pnpm test` builds against a reserved test URL in `dist-live/` and checks local links, search entries, RSS, and sitemap contents. This is a test artifact, not a published site.
+
+## GitHub Pages
+
+The workflow at `.github/workflows/pages.yml` expects a repository with a `main` branch. Enable **GitHub Actions** as the source under **Settings → Pages**. Push to `main` or run **Publish blog** manually. The workflow takes the actual Pages URL, builds the site, checks the output, and publishes only `dist-live/`.
+
+The default Pages address includes the repository owner's username. Review the username and all tracked files before creating a public repository. Never include local drafts, credentials, or personal data in a public repository.
+
+For another host, set the environment variable `SITE_URL` to the final HTTPS address and run `node scripts/build.mjs`. Deploy only `dist-live/`. For discovery, submit the published `sitemap.xml` URL to your search engine of choice. The RSS feed is at `feed.xml`.
