@@ -112,7 +112,7 @@ export function build(baseUrl=process.env.SITE_URL, demos=process.argv.includes(
   const articles=getArticles(site.preview && demos)
   // Keep offline paths plain. On Pages, changing an asset gives it a fresh URL.
   site.assets = {}
-  for(const file of ['style.css','site.js','terrain.js','experiments.js']){
+  for(const file of ['style.css','site.js','terrain.js','experiments.js','analytics.js']){
     const hash=createHash('sha256').update(read('public/'+file)).digest('hex').slice(0,12)
     site.assets[file]=site.preview?file:file+'?v='+hash
   }

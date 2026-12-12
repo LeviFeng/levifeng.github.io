@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
+import {runInNewContext} from 'node:vm'
 import {parse} from 'yaml'
 import MarkdownIt from 'markdown-it'
 import {changedPages, fingerprint, snapshot, submit} from './indexnow.mjs'
@@ -12,6 +13,49 @@ const folder='dist-live'
 const load=path=>readFileSync(folder+'/'+path,'utf8')
 const googleProof='google63831300a30b3994.html'
 const pages=readdirSync(folder,{recursive:true}).filter(f=>f.endsWith('.html') && f!==googleProof)
+test('Analytics is included only on production pages, never the 404 page or site proof',()=>{
+  const {umamiWebsiteId}=JSON.parse(readFileSync('site.json','utf8'))
+  const production=load('robots.txt').toLowerCase().includes('sitemap: https://levifeng.github.io/sitemap.xml')
+  for(const page of [...pages,googleProof]){
+    const html=load(page)
+    const enabled=!!umamiWebsiteId && production && page!=='404.html' && page!==googleProof
+    assert.equal((html.match(/src="[^"]*analytics\.js\?v=[a-f0-9]+"/g)||[]).length,Number(enabled),page)
+    assert.equal(html.includes('data-website-id="'+umamiWebsiteId+'"'),enabled,page)
+    assert.ok(!html.includes('cloud.umami.is/analytics/'))
+  }
+})
+test('Only one minimal canonical pageview is sent and visitors can opt out',()=>{
+  const code=load('analytics.js')
+  const origin='https://levifeng.github.io'
+  const visit=({url=origin+'/index.html?private=1#test',path='/',referrer='',navigator={},disabled=false}={})=>{
+    const calls=[],scripts=[]
+    const document={
+      referrer,title:'Public title',currentScript:{dataset:{websiteId:'site-id'}},
+      querySelector:s=>s==='link[rel="canonical"]'?{href:origin+path}:null,
+      createElement:()=>({dataset:{}}),head:{append:s=>scripts.push(s)}
+    }
+    const window={umami:{track:view=>calls.push({...view})}}
+    runInNewContext(code,{URL,document,navigator,window,location:new URL(url),localStorage:{getItem:()=>disabled}})
+    for(const script of scripts){
+      assert.equal(script.src,'https://cloud.umami.is/script.js')
+      assert.equal(script.dataset.autoTrack,'false')
+      assert.equal(script.dataset.fetchCredentials,'omit')
+      assert.equal(script.referrerPolicy,'no-referrer')
+      script.onload()
+    }
+    assert.equal(scripts.length,calls.length)
+    return calls
+  }
+  assert.deepEqual(visit({referrer:'https://www.google.com/search?q=private#here'}),[
+    {website:'site-id',hostname:'levifeng.github.io',url:'/',title:'Public title',referrer:'https://www.google.com/'}
+  ])
+  const [post]=visit({path:'/posts/test.html',referrer:origin+'/about.html?private=1'})
+  assert.equal(post.url,'/posts/test.html')
+  assert.equal(post.referrer,'')
+  for(const config of [{url:'http://localhost:4176/'},{url:'file:///dist/index.html'},
+    {url:'https://another.github.io/'},{navigator:{globalPrivacyControl:true}},
+    {navigator:{doNotTrack:'1'}},{disabled:true}])assert.deepEqual(visit(config),[])
+})
 test('Google Search Console proof stays at the site root and outside the sitemap',()=>{
   assert.equal(load(googleProof).trim(),'google-site-verification: '+googleProof)
   assert.equal(load(googleProof),readFileSync('public/'+googleProof,'utf8'))

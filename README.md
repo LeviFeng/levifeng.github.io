@@ -1,6 +1,6 @@
 # Levi Feng
 
-An English-language static blog. Posts are Markdown files, the homepage illustration is generated SVG, and search runs in the browser. Fonts, JavaScript, styles, and math rendering assets are served locally.
+An English-language static blog. Posts are Markdown files, the homepage illustration is generated SVG, and search runs in the browser. Fonts, interface scripts, styles, and math assets are served locally. The live site uses Umami Cloud for pageview statistics.
 
 ## Read and edit
 
@@ -82,6 +82,14 @@ The workflow at `.github/workflows/pages.yml` expects a repository with a `main`
 The default Pages address includes the repository owner's username. Review the username and all tracked files before creating a public repository. Never include local drafts, credentials, or personal data in a public repository.
 
 For another host, set the environment variable `SITE_URL` to the final HTTPS address and run `node scripts/build.mjs`. Deploy only `dist-live/`. For discovery, submit the published `sitemap.xml` URL to your search engine of choice. The RSS feed is at `feed.xml`.
+
+## Private traffic reports
+
+Sign in to [Umami Cloud](https://cloud.umami.is/login) with GitHub. Open **Websites → Levi Feng → Overview** and select **Today** or **Last 7 days**. **Visitors** estimates unique visitors and **Views** counts page loads. Use **Pages → Path** to compare posts, **Sources → Referrers** for referring sites, **Countries** for approximate locations, and **Realtime** for recent activity. No public share link is needed.
+
+Only published pages on `https://levifeng.github.io/` load the external tracker. The blog sends the canonical page path, page title, host, public site ID and external referring origin. Query strings, fragments, clicks, searches and recordings are excluded. Visits may be missed when tracking is blocked. The loader skips Do Not Track and Global Privacy Control opt-outs. To exclude your own browser, follow [Umami's instructions](https://docs.umami.is/docs/exclude-my-own-visits).
+
+The `umamiWebsiteId` field in `site.json` is a public tracker identifier. Clear it and redeploy to disable analytics. Keep dashboard access credentials and API keys out of this repository.
 
 ## Search updates
 

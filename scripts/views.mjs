@@ -42,6 +42,8 @@ export function templates(site, articles, mark, aboutText) {
   const desc=escape(pageInfo(site,pagePath,article).description)
   const fullTitle=title?escape(title)+' · '+name:name+' · Personal Blog'
   const active=article?'posts.html':pagePath
+  const analytics=site.umamiWebsiteId && !site.preview && pagePath!=='404.html'
+    && new URL(site.url).href==='https://levifeng.github.io/'
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -66,6 +68,7 @@ ${article?.html.includes('class="katex')?`<link rel="stylesheet" href="${prefix}
 <script src="${prefix}${site.assets['site.js']}" defer></script>
 ${content.includes('data-experiment=')?`<script src="${prefix}${site.assets['experiments.js']}" defer></script>`:''}
 ${pagePath==='index.html'?`<script src="${site.assets['terrain.js']}" defer></script>`:''}
+${analytics?`<script defer src="${prefix}${site.assets['analytics.js']}" data-website-id="${escape(site.umamiWebsiteId)}"></script>`:''}
 </head>
 <body id="top" data-prefix="${prefix}">
 <a class="skip" href="#main">Skip to content</a>
