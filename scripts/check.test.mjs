@@ -21,6 +21,15 @@ test('Every local destination and fragment exists',()=>{
     }
   }
 })
+test('Cursor hotspots fall inside the published SVGs',()=>{
+  const cursors=[...load('style.css').matchAll(/cursor:url\("([^"]+\.svg)"\) (\d+) (\d+),(auto|pointer)/g)]
+  assert.deepEqual(cursors.map(c=>c[4]).sort(),['auto','pointer'])
+  for(const [,file,x,y] of cursors){
+    const svg=load(file)
+    const [,width,height]=svg.match(/<svg[^>]+width="(\d+)" height="(\d+)"/)
+    assert.ok(Number(x)<Number(width)&&Number(y)<Number(height),file)
+  }
+})
 test('Only the homepage animates the fallback landscape',()=>{
   const home=load('index.html')
   assert.match(home,/<script src="terrain\.js\?v=[a-f0-9]+" defer>/)

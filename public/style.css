@@ -231,5 +231,38 @@ dialog::backdrop{background:#0b12265c;backdrop-filter:blur(4px)}
    @keyframes reading{from{transform:scaleX(0)}to{transform:scaleX(1)}}
  }
 }
+/* Native cursor hotspots do the pointing. Only the thin outer orbit trails. */
+@media screen and (hover:hover) and (pointer:fine) and (forced-colors:none){
+ body{cursor:url("dart.svg") 3 3,auto;--orbit:move}
+ :where(.prose,article h1,article>.meta,.about h1,.hero-copy>p,dialog,input,textarea,[contenteditable]){
+   cursor:auto;--orbit:none
+ }
+ a[href],button,summary{cursor:url("node.svg") 12 12,pointer;--orbit:link}
+ dialog::backdrop{cursor:auto}
+}
+.cursor-orbit{display:none}
+@media screen and (hover:hover) and (pointer:fine) and (forced-colors:none) and (prefers-reduced-motion:no-preference){
+ .cursor-orbit{
+   display:block;pointer-events:none;user-select:none;position:fixed;inset:0 auto auto 0;
+   z-index:5;width:0;height:0;color:var(--blue);
+   transition:translate .11s cubic-bezier(.16,.68,.35,1)
+ }
+ body:has(dialog[open]) .cursor-orbit{display:none}
+ .cursor-orbit::before,.cursor-orbit::after{
+   content:'';position:absolute;inset:-16px;border-radius:50%;
+   transform:scale(.84);transition:transform .24s ease,opacity .2s ease
+ }
+ .cursor-orbit::before{
+   border:1px solid currentColor;opacity:.33;box-shadow:0 0 9px #3573ff40,inset 0 0 6px #407cff2b
+ }
+ .cursor-orbit::after{
+   background:radial-gradient(circle at 50% 2px,currentColor 1.8px,transparent 2.2px),
+     radial-gradient(circle at 50% 30px,currentColor 1.8px,transparent 2.2px);
+   transform:rotate(-54deg) scale(.84);opacity:.72
+ }
+ .cursor-orbit[data-mode=link]::before{transform:scale(1.18);opacity:.53}
+ .cursor-orbit[data-mode=link]::after{transform:rotate(48deg) scale(1.18);opacity:1}
+ .cursor-orbit.idle::before,.cursor-orbit.idle::after{opacity:0}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.terrain canvas,.motion{display:none}.terrain.enhanced .static-mesh{display:block}}

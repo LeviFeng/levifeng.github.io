@@ -136,3 +136,61 @@ for(const figure of $$('.surface')){
   range.oninput=draw
   draw()
 }
+
+// Keep the pointer native even when scripts are blocked or animation is off.
+function setupCursor(){
+  const enabled=matchMedia('(hover:hover) and (pointer:fine) and (forced-colors:none) and (prefers-reduced-motion:no-preference)')
+  const orbit=document.createElement('div')
+  orbit.className='cursor-orbit'
+  orbit.setAttribute('aria-hidden','true')
+  orbit.hidden=true
+  document.body.append(orbit)
+  let target,mode,timer
+  function hide(){
+    clearTimeout(timer)
+    orbit.hidden=true
+  }
+  function follow(e){
+    if(e.pointerType!=='mouse')return hide()
+    if(e.target!==target){
+      target=e.target
+      mode=getComputedStyle(target).getPropertyValue('--orbit').trim()
+      if(mode==='link'||mode==='move')orbit.dataset.mode=mode
+      else return hide()
+    }
+    if(mode!=='move'&&mode!=='link')return
+    orbit.style.translate=`${e.clientX}px ${e.clientY}px`
+    orbit.hidden=false
+    orbit.classList.remove('idle')
+    clearTimeout(timer)
+    if(mode==='move')timer=setTimeout(()=>orbit.classList.add('idle'),420)
+  }
+  function pulse(e){
+    follow(e)
+    if(!orbit.hidden && e.button===0){
+      orbit.animate([{scale:1},{scale:.67,offset:.28},{scale:1.28,offset:.68},{scale:1}],
+        {duration:300,easing:'ease-out'})
+    }
+  }
+  function syncCursor(){
+    hide()
+    target=null
+    if(enabled.matches){
+      document.addEventListener('pointermove',follow,{passive:true})
+      document.addEventListener('pointerdown',pulse,{passive:true})
+    }else{
+      document.removeEventListener('pointermove',follow)
+      document.removeEventListener('pointerdown',pulse)
+    }
+  }
+  document.documentElement.addEventListener('pointerleave',hide)
+  document.addEventListener('pointercancel',hide)
+  document.addEventListener('scroll',hide,{capture:true,passive:true})
+  document.addEventListener('keydown',hide)
+  document.addEventListener('visibilitychange',hide)
+  window.addEventListener('blur',hide)
+  document.addEventListener('close',hide,true)
+  enabled.addEventListener('change',syncCursor)
+  syncCursor()
+}
+if(CSS.supports('translate','1px 1px'))setupCursor()
