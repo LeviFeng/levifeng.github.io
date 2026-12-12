@@ -62,3 +62,9 @@ The workflow at `.github/workflows/pages.yml` expects a repository with a `main`
 The default Pages address includes the repository owner's username. Review the username and all tracked files before creating a public repository. Never include local drafts, credentials, or personal data in a public repository.
 
 For another host, set the environment variable `SITE_URL` to the final HTTPS address and run `node scripts/build.mjs`. Deploy only `dist-live/`. For discovery, submit the published `sitemap.xml` URL to your search engine of choice. The RSS feed is at `feed.xml`.
+
+## Search updates
+
+On the main branch of this repository, **Publish blog** compares the production sitemap and page content against the previous deployment. The public `indexnow-pages.json` contains only current page paths and content hashes. The workflow generates a fresh IndexNow verification file for each deployment. Local builds and tests send no notifications.
+
+After GitHub Pages goes live, the workflow checks the verification file and sends Bing one [IndexNow](https://www.indexnow.org/documentation) batch for new, edited, and removed pages. With no changes to titles, descriptions, or main content, it skips the request. Check the run summary for the receipt. HTTP 200 means received and HTTP 202 means key verification is pending. Search engines decide when to crawl and index pages. A notification failure leaves the site online.

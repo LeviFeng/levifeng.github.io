@@ -4,6 +4,7 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import {parse} from 'yaml'
 import MarkdownIt from 'markdown-it'
+import {changedPages, fingerprint, snapshot, submit} from './indexnow.mjs'
 
 const folder='dist-live'
 const load=path=>readFileSync(folder+'/'+path,'utf8')
@@ -105,4 +106,53 @@ test('The deploy workflow publishes only dist-live',()=>{
   const file=readFileSync('.github/workflows/pages.yml','utf8')
   const steps=parse(file).jobs.publish.steps
   assert.equal(steps.find(step=>step.uses?.startsWith('actions/upload-pages-artifact')).with.path,folder)
+  const ids=steps.map(step=>step.id)
+  const upload=steps.findIndex(step=>step.uses?.startsWith('actions/upload-pages-artifact'))
+  assert.ok(ids.indexOf('compare')>=0 && ids.indexOf('compare')<upload)
+  assert.ok(upload<ids.indexOf('deployment') && ids.indexOf('deployment')<ids.indexOf('indexnow'))
+})
+
+const origin='https://levifeng.github.io'
+test('IndexNow includes only production sitemap pages and skips unchanged deployments',()=>{
+  const base=load('robots.txt').match(/Sitemap: (https:\/\/[^\s]+)\/sitemap\.xml/)[1]
+  const xml=load('sitemap.xml').replaceAll(base,origin)
+  const current=snapshot(xml)
+  const all=changedPages({},current)
+  assert.equal(all.length,pages.length-1)
+  assert.ok(all.includes(origin+'/'))
+  assert.ok(!all.includes(origin+'/404.html'))
+  assert.deepEqual(changedPages(current,current),[])
+  assert.throws(()=>snapshot(xml.replace(origin,'https://other.example')))
+  assert.throws(()=>changedPages({'/drafts/secret.html':'hash'},current))
+  const old={'/':'a','/about.html':'b','/posts/old.html':'c'}
+  const next={'/':'a','/about.html':'d','/posts/new.html':'e'}
+  assert.deepEqual(changedPages(old,next),['/about.html','/posts/new.html','/posts/old.html'].map(p=>origin+p))
+})
+test('IndexNow ignores global search and CSS changes but detects edited content',()=>{
+  const html=load('index.html')
+  const hash=fingerprint(html)
+  assert.equal(hash,fingerprint(html.replace('style.css','new.css').replace(/id="search-data">.*?<\/script>/s,'id="search-data">[]</script>')))
+  assert.notEqual(hash,fingerprint(html.replace('<title>','<title>New ')))
+  assert.notEqual(hash,fingerprint(html.replace('name="description" content="','name="description" content="New ')))
+  assert.notEqual(hash,fingerprint(html.replace('</main>','New content</main>')))
+})
+test('IndexNow verifies proof before sending one batch and distinguishes pending verification',async()=>{
+  const key='a'.repeat(32),urlList=[origin+'/',origin+'/posts.html']
+  for(const status of [200,202,403,429]){
+    const calls=[]
+    const request=async(url,options)=>{
+      calls.push(url)
+      if(!options.method)return new Response(key)
+      assert.equal(options.method,'POST')
+      assert.deepEqual(JSON.parse(options.body),{host:'levifeng.github.io',key,urlList})
+      return new Response('',{status})
+    }
+    const result=submit({key,urlList},request)
+    if(status<300)assert.equal(await result,status)
+    else await assert.rejects(result,new RegExp('HTTP '+status))
+    assert.deepEqual(calls,[origin+'/'+key+'.txt','https://www.bing.com/indexnow'])
+  }
+  const unexpected=()=>assert.fail('Unexpected HTTP request')
+  await submit({key,urlList:[]},unexpected)
+  await assert.rejects(submit({key,urlList:['https://another.example/']},unexpected),/Invalid IndexNow batch/)
 })

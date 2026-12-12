@@ -32,8 +32,24 @@ jobs:
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
       - run: node --test scripts/check.test.mjs
+      - name: Compare public pages with the live blog
+        id: compare
+        if: github.repository == 'LeviFeng/levifeng.github.io' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: node scripts/indexnow.mjs prepare
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist-live
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verify the live deployment and notify Bing via IndexNow
+        if: steps.compare.outcome == 'success'
+        id: indexnow
+        continue-on-error: true
+        run: node scripts/indexnow.mjs notify
+      - name: IndexNow received the URLs and will verify the key (HTTP 202)
+        if: steps.indexnow.outputs.status == '202'
+        run: echo "::notice::Bing received the URLs. Verification is pending."
+      - name: IndexNow acknowledged the URLs (HTTP 200)
+        if: steps.indexnow.outputs.status == '200'
+        run: echo "::notice::Bing received the URLs. Search inclusion is decided separately."
