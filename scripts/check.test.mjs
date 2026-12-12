@@ -8,7 +8,13 @@ import {changedPages, fingerprint, snapshot, submit} from './indexnow.mjs'
 
 const folder='dist-live'
 const load=path=>readFileSync(folder+'/'+path,'utf8')
-const pages=readdirSync(folder,{recursive:true}).filter(f=>f.endsWith('.html'))
+const googleProof='google63831300a30b3994.html'
+const pages=readdirSync(folder,{recursive:true}).filter(f=>f.endsWith('.html') && f!==googleProof)
+test('Google Search Console proof stays at the site root and outside the sitemap',()=>{
+  assert.equal(load(googleProof).trim(),'google-site-verification: '+googleProof)
+  assert.equal(load(googleProof),readFileSync('public/'+googleProof,'utf8'))
+  assert.ok(!load('sitemap.xml').includes(googleProof))
+})
 test('Every local destination and fragment exists',()=>{
   for(const page of pages){
     const html=load(page)
