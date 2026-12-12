@@ -41,6 +41,26 @@ Remove `draft: true` when ready. A draft inside `posts/` is omitted from the sit
 
 Choose `network`, `hill`, `gradient`, `chip`, or `layers` for a built-in cover. For a custom cover, put a file in `public/images/` and set `cover: images/my-cover.webp`. Use `![An accessible description](../images/my-cover.webp)` inside a post. Use fenced code blocks with a language name for highlighting. Two or more second-level headings generate a table of contents.
 
+## Interactive experiments
+
+Put any of these markers in its own paragraph with a blank line on each side. The reader can drag the slider, use arrow keys, or reset the experiment. Each instance runs independently, including multiple copies in one post.
+
+| Markdown | What the reader can explore |
+| --- | --- |
+| `[experiment:softmax]` | Change temperature and compare the probabilities of four fixed logits. |
+| `[experiment:gradient-descent]` | Follow eight iterations on $L(x)=x^2$ starting at 4. Try learning rates of 0.25, 0.75, 1, and 1.25. |
+| `[experiment:hill]` | Vary the width of a Gaussian hill. The original `[hill-demo]` marker still works. |
+
+Run `pnpm examples` and open `dist-examples/experiments.html` to try all three without publishing a post. To add a component, register its controls and text fallback in `scripts/experiments.mjs` and its drawing function in `public/experiments.js`. Markdown cannot run arbitrary scripts.
+
+## Sharing and search metadata
+
+Production builds create 1200 × 630 PNG previews under `dist-live/share/` automatically, including `share/posts/my-first-post.png` for each article. The images use the same Geist fonts and terrain as the home page. Share the article URL. The page includes Open Graph and social card tags, plus structured data for search engines.
+
+The `date` field records publication. The most recent Git commit for the Markdown file supplies the modification date in Shanghai time. To specify the last substantial edit yourself, add `updated: 2026-12-15` to the front matter. It must be on or after the publication date. Later dates appear beside the byline and in the sitemap. Without Git history or a specified edit, the build uses the publication date.
+
+The About page uses the public `email` value in `site.json` for its mail link and copy button. Set it to an empty string to hide both.
+
 ## Reading and navigation
 
 - Press Ctrl+K or ⌘K to search post titles, topics and full text. Use the arrow keys and Enter to pick a result. Escape closes the panel.

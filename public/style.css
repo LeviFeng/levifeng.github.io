@@ -99,6 +99,20 @@ footer div{gap:25px}
 .filters button[aria-pressed=true]{background:var(--wash);color:var(--blue)}
 .about,article{width:min(100%,692px);margin:64px auto 92px}
 .about .links{gap:25px}
+.contact,.contact a,#copy-email{display:flex;align-items:center;gap:8px}
+.contact{margin-top:30px;padding-top:22px;border-top:1px solid var(--rule);justify-content:space-between;flex-wrap:wrap}
+.contact a{color:var(--blue);font-size:16px;font-weight:520;overflow-wrap:anywhere;min-width:0}
+.contact a:hover{text-decoration:underline;text-underline-offset:4px}
+#copy-email,.surface button{color:var(--muted);font:500 14px Geist,sans-serif;padding:7px 5px;border-radius:5px}
+#copy-email:hover,.surface button:hover:not(:disabled),#copy-email.copied{color:var(--blue)}
+#copy-email .i-check,#copy-email.copied .i-copy{display:none}
+#copy-email.copied .i-check{display:block}
+@media(max-width:420px){
+ .contact{flex-wrap:nowrap}
+ .contact a{font-size:14px}
+ #copy-email{flex:none;padding:10px}
+ #copy-email span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+}
 .about .prose{margin-top:35px}
 .about>p{margin:28px 0}
 .about>a{display:inline-flex;align-items:center;gap:8px;color:var(--blue)}
@@ -140,9 +154,14 @@ article .back{width:max-content}
 .prose .table-wrap,.prose .katex-display,pre{overflow-x:auto}
 .prose .katex-display{padding:7px 0}
 .surface{padding:18px;background:var(--soft);border:1px solid var(--rule);border-radius:12px;margin:24px 0}
+.surface figcaption{display:flex;justify-content:space-between;align-items:center;font:600 16px Geist,sans-serif;color:var(--ink)}
+.surface button:disabled{cursor:default;opacity:.56}
+.surface .plot{margin:12px 0}
+.surface text{font:500 18px Mono,monospace;fill:var(--text)}
+.surface .observation{font:400 14px/1.5 Geist,sans-serif;color:var(--muted);margin:14px 0 0}
 .surface svg{width:100%;height:auto;color:var(--lineart)}
 .surface label{display:flex;gap:14px;align-items:center;margin-top:12px;font:500 14px Geist,sans-serif}
-.surface input{flex:1;min-width:60px;accent-color:var(--blue)}
+.surface input{flex:1;min-width:60px;height:28px;accent-color:var(--blue)}
 .surface output{font:13px Mono,monospace}
 .prose table{border-collapse:collapse;width:100%;font-size:16px}
 .prose th,.prose td{text-align:left;border-bottom:1px solid var(--rule);padding:10px;white-space:nowrap}
@@ -211,6 +230,9 @@ kbd{font:500 11px Mono,monospace;border:1px solid var(--rule);border-radius:4px;
  .terrain{right:-4%;width:56%}
 }
 @media(max-width:720px){
+ .surface{padding:12px}
+ .surface label{gap:9px}
+ .surface text{font-size:20px}
  .wrap{width:90%}
  .bar{height:66px;gap:15px}
  .brand{font-size:18px;gap:6px}

@@ -217,7 +217,12 @@ async function copyText(value,button){
 $$('[data-copy]').forEach(button=>{
   button.onclick=()=>copyText(button.closest('.code').querySelector('code').textContent,button)
 })
-if($('#share'))$('#share').onclick=()=>copyText(location.href.split('#')[0],$('#share'))
+if($('#share'))$('#share').onclick=()=>copyText($('link[rel="canonical"]')?.href||location.href.split('#')[0],$('#share'))
+const copyEmail=$('#copy-email')
+if(copyEmail){
+  copyEmail.hidden=false
+  copyEmail.onclick=()=>copyText($('.contact a').textContent.trim(),copyEmail)
+}
 $$('[data-rss]').forEach(link=>{
   link.onclick=e=>{
     e.preventDefault()
@@ -228,33 +233,6 @@ $$('[data-rss]').forEach(link=>{
   }
 })
 $('#subscribe .primary').onclick=()=>copyText($('#subscribe input').value,$('#subscribe .primary'))
-
-// The diagram in the SVG article is redrawn only when its slider moves.
-for(const figure of $$('.surface')){
-  const range=figure.querySelector('input')
-  const graph=figure.querySelector('svg')
-  const draw=()=>{
-    const width=Number(range.value)/100
-    figure.querySelector('output').value=width.toFixed(2)
-    const project=(u,v)=>{
-      const z=Math.exp(-(((u-.5)/width)**2+((v-.5)/.3)**2))
-      return [125+390*u-100*v,124+98*v-140*z].map(x=>x.toFixed(2)).join(' ')
-    }
-    const lines=[]
-    for(let row=0;row<=28;row++){
-      const line=document.createElementNS('http://www.w3.org/2000/svg','polyline')
-      const points=Array.from({length:91},(_,i)=>project(i/90,row/28))
-      line.setAttribute('points',points.join(' '))
-      line.setAttribute('stroke','currentColor')
-      line.setAttribute('stroke-width','1.12')
-      line.setAttribute('fill','none')
-      lines.push(line)
-    }
-    graph.replaceChildren(...lines)
-  }
-  range.oninput=draw
-  draw()
-}
 
 // Keep the pointer native even when scripts are blocked or animation is off.
 function setupCursor(){

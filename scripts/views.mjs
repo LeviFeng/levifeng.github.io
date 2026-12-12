@@ -1,6 +1,8 @@
 import {landscape} from './art.mjs'
+import {metadata,pageInfo} from './metadata.mjs'
 export const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const svgPaths = {
+ mail:'<rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/>',
  wrap:'<path d="M3 6h18M3 11h14a4 4 0 1 1 0 8h-5m3-3-3 3 3 3M3 17h4"/>',
  page:'<path d="M6 3h8l5 5v13H5V3Zm8 0v6h5M9 13h6m-6 4h4"/>',
  home:'<path d="m3 10 9-7 9 7v10H3Zm7 10v-6h4v6"/>',
@@ -27,7 +29,8 @@ export function templates(site, articles, mark, aboutText) {
  const name=escape(site.name),intro=escape(site.intro)
  const github = site.github ? `<a href="https://github.com/${escape(site.github)}" target="_blank" rel="noopener">${icon('github',18)} GitHub</a>`:''
  const searchIndex=JSON.stringify(articles.map(({title,category,path,summary,text})=>({title,category,path,summary,text}))).replaceAll('<','\\u003c')
- const meta = a => `<div class="meta"><time datetime="${a.date}">${new Date(a.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</time><i></i><span>${escape(a.category)}</span><i class="duration"></i><span class="duration">${a.minutes} min read</span>${a.demo?'<i></i><span>Preview</span>':''}</div>`
+ const dateLabel = date=>new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+ const meta = (a,detail=false) => `<div class="meta"><time datetime="${a.date}">${dateLabel(a.date)}</time><i></i><span>${escape(a.category)}</span><i class="duration"></i><span class="duration">${a.minutes} min read</span>${a.demo?'<i></i><span>Preview</span>':''}${detail&&a.updated>a.date?`<i></i><time datetime="${a.updated}">Updated ${dateLabel(a.updated)}</time>`:''}</div>`
  const list = items => items.map(a=>`<a class="entry" href="${a.path}" data-category="${escape(a.category)}">
    <img src="${escape(a.cover)}" alt="" width="180" height="108">
    <div class="entry-body"><h3>${escape(a.title)}</h3><p>${escape(a.summary)}</p>${meta(a)}</div>
@@ -36,9 +39,8 @@ export function templates(site, articles, mark, aboutText) {
  const rss=`<a href="feed.xml" data-rss>${icon('rss',17)}RSS Feed</a>`
  function page(pagePath,title,content,article=null){
   const prefix=article?'../':''
-  const desc=escape(article?.summary||site.intro)
+  const desc=escape(pageInfo(site,pagePath,article).description)
   const fullTitle=title?escape(title)+' · '+name:name+' · Personal Blog'
-  const canonical=escape(site.url+'/'+(pagePath==='index.html'?'':pagePath))
   const active=article?'posts.html':pagePath
   return `<!doctype html>
 <html lang="en">
@@ -48,13 +50,7 @@ export function templates(site, articles, mark, aboutText) {
 <title>${fullTitle}</title>
 <meta name="author" content="${name}">
 <meta name="description" content="${desc}">
-${site.preview||pagePath==='404.html'?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${canonical}">`}
-<meta property="og:title" content="${fullTitle}">
-<meta property="og:type" content="${article?'article':'website'}">
-<meta property="og:description" content="${desc}">
-<meta property="og:locale" content="en_US">
-<meta property="og:url" content="${canonical}">
-${article?`<meta property="article:published_time" content="${article.date}">`:''}
+${metadata(site,pagePath,article,escape)}
 <link rel="icon" href="${prefix}mark.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="${name}" href="${prefix}feed.xml">
 <script>
@@ -68,6 +64,7 @@ ${article?`<meta property="article:published_time" content="${article.date}">`:'
 <link rel="stylesheet" href="${prefix}${site.assets['style.css']}">
 ${article?.html.includes('class="katex')?`<link rel="stylesheet" href="${prefix}math/katex.min.css">`:''}
 <script src="${prefix}${site.assets['site.js']}" defer></script>
+${content.includes('data-experiment=')?`<script src="${prefix}${site.assets['experiments.js']}" defer></script>`:''}
 ${pagePath==='index.html'?`<script src="${site.assets['terrain.js']}" defer></script>`:''}
 </head>
 <body id="top" data-prefix="${prefix}">
@@ -133,7 +130,9 @@ ${pagePath==='index.html'?`<script src="${site.assets['terrain.js']}" defer></sc
  function about(){
   return page('about.html','About me',`<section class="about"><h1>About me<span>.</span></h1>
   <div class="prose">${aboutText}</div>
-  <div class="links">${github}${site.email?`<a href="mailto:${escape(site.email)}">${escape(site.email)}</a>`:''}${rss}</div>
+  ${site.email?`<div class="contact"><a href="mailto:${escape(site.email)}">${icon('mail',19)}${escape(site.email)}</a>
+    <button type="button" id="copy-email" aria-label="Copy email address" hidden>${icon('copy',16)}${icon('check',16)}<span aria-live="polite">Copy</span></button></div>`:''}
+  <div class="links">${github}${rss}</div>
   </section>`)
  }
  function post(a,index) {
@@ -142,12 +141,13 @@ ${pagePath==='index.html'?`<script src="${site.assets['terrain.js']}" defer></sc
     <ol>${a.toc.map(([id,label])=>`<li><a href="#${id}">${escape(label)}</a></li>`).join('')}</ol></details>`:''
   return page(a.path,a.title,`<article${toc?' class="with-contents"':''}>
     <header><a class="back" href="../posts.html">${icon('left',16)}All posts</a>
-    <h1>${escape(a.title)}</h1>${meta(a)}</header>
+    <h1>${escape(a.title)}</h1>${meta(a,true)}</header>
     ${toc}
     <div class="prose">${a.html}</div>
     <div class="end">${next===a?'':`<a href="../${next.path}">Read next · ${escape(next.title)} ${icon('right',16)}</a>`}<button id="share">${icon('copy',16)}<span>Copy link</span></button></div>
    </article>`,a)
  }
  const missing=()=> page('404.html','Page not found',`<section class="about"><h1>404<span>.</span></h1><p>This page could not be found.</p><a href="index.html">Back home ${icon('right',16)}</a></section>`).replace('<head>',`<head><base href="${escape(site.url)}/">`)
- return {home,archive,about,post,missing}
+ const labPreview=content=>page('experiments.html','Experiments',`<article><h1>Experiments</h1><div class="prose">${content}</div></article>`)
+ return {home,archive,about,post,missing,labPreview}
 }

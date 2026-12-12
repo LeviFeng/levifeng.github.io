@@ -8,9 +8,12 @@ import hljs from 'highlight.js'
 import {parse} from 'yaml'
 import {illustration} from './art.mjs'
 import {templates,escape,icon} from './views.mjs'
+import {editDates,validDate,pageInfo} from './metadata.mjs'
+import {shareCard} from './cards.mjs'
+import {enableExperiments,experiment} from './experiments.mjs'
 
 const read = f=>readFileSync(f,'utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')
-const md = MarkdownIt({html:false, linkify:true}).use(katex,{trust:false,throwOnError:false})
+const md = MarkdownIt({html:false, linkify:true}).use(katex,{trust:false,throwOnError:false}).use(enableExperiments)
 // Preserve syntax styling across line breaks in strings and multiline comments.
 // The actual newlines stay in textContent so Copy always returns the source.
 function numberLines(code){
@@ -39,7 +42,7 @@ function readingMinutes(tokens){
   let words=0, lines=0
   for(const t of tokens){
     if(t.type==='fence'||t.type==='code_block')lines+=t.content.split('\n').filter(s=>s.trim()).length
-    if(t.type==='inline' && t.content!=='[hill-demo]'){
+    if(t.type==='inline'){
       for(const part of t.children){
         if(part.type==='text'||part.type==='code_inline')words+=part.content.match(/\S+/g)?.length||0
       }
@@ -47,7 +50,7 @@ function readingMinutes(tokens){
   }
   return Math.max(1,Math.ceil(words/210+lines/20))
 }
-function parseArticle(file, demo) {
+function parseArticle(file, demo, edited) {
   const source=read(file)
   const head=source.match(/^---\n([\s\S]*?)\n---\n/)
   if (!head) throw Error(file+' 缺少文首信息')
@@ -55,8 +58,10 @@ function parseArticle(file, demo) {
   if(data.draft) return null
   const {title,summary,date,category}=data
   if (![title,summary,date,category].every(v=>typeof v==='string' && v.trim()) ||
-    !/^\d{4}-\d\d-\d\d$/.test(date) || isNaN(Date.parse(date)) || category==='All')
+    !validDate(date) || category==='All')
     throw Error(file+' 请检查 title、summary、date 和 category')
+  const updated=data.updated ?? (edited>date?edited:date)
+  if(!validDate(updated)||updated<date) throw Error(file+' 请检查 updated 日期')
   const slug=file.split('/').pop().slice(0,-3)
   if(!/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw Error(file+' 请使用小写字母、数字和连字符命名')
   const content=source.slice(head[0].length)
@@ -67,21 +72,21 @@ function parseArticle(file, demo) {
       t.attrSet('id',id); toc.push([id,tokens[i+1].content])
     }
   })
-  const html=md.renderer.render(tokens,md.options,env).replace('<p>[hill-demo]</p>',
-    '<figure class="surface"><svg viewBox="0 0 540 236" role="img" aria-label="A wireframe hill whose width changes with the slider"></svg><label>Width <input type="range" min="8" max="48" value="22" step="1"><output>0.22</output></label></figure>')
+  const html=md.renderer.render(tokens,md.options,env)
   const cover=data.cover||'network'
   const builtin=['network','gradient','layers','chip','hill'].includes(cover)
   if(!builtin && (!/^images\/[\w-]+\.(png|webp|jpg|jpeg|svg)$/.test(cover)||!existsSync('public/'+cover))) throw Error('找不到封面 '+cover)
-  return {title,summary,date,category,demo,minutes:readingMinutes(tokens),cover:builtin?cover+'.svg':cover,
+  return {title,summary,date,updated,category,demo,minutes:readingMinutes(tokens),cover:builtin?cover+'.svg':cover,
     path:'posts/'+slug+'.html',html,toc,text:content.replace(/\s+/g,' ')}
 }
 function getArticles(preview){
   const items=[]
   const used=new Set()
+  const edits=editDates()
   for(const dir of preview?['posts','examples']:['posts']){
     if(!existsSync(dir)) continue
     for(const name of readdirSync(dir).filter(x=>x.endsWith('.md'))){
-      const a=parseArticle(dir+'/'+name,dir==='examples')
+      const a=parseArticle(dir+'/'+name,dir==='examples',edits.get(dir+'/'+name))
       if(!a||used.has(a.path))continue
       items.push(a);used.add(a.path)
     }
@@ -107,7 +112,7 @@ export function build(baseUrl=process.env.SITE_URL, demos=process.argv.includes(
   const articles=getArticles(site.preview && demos)
   // Keep offline paths plain. On Pages, changing an asset gives it a fresh URL.
   site.assets = {}
-  for(const file of ['style.css','site.js','terrain.js']){
+  for(const file of ['style.css','site.js','terrain.js','experiments.js']){
     const hash=createHash('sha256').update(read('public/'+file)).digest('hex').slice(0,12)
     site.assets[file]=site.preview?file:file+'?v='+hash
   }
@@ -137,8 +142,23 @@ export function build(baseUrl=process.env.SITE_URL, demos=process.argv.includes(
   write('about.html',views.about())
   write('404.html',views.missing())
   articles.forEach((a,i)=>write(a.path,views.post(a,i)))
-  const paths=['','posts.html','about.html',...articles.map(a=>a.path)]
-  write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(path=>`<url><loc>${escape(site.url)}/${path}</loc></url>`).join('\n')}\n</urlset>`)
+  if (site.preview && demos) {
+    write('experiments.html',views.labPreview(['softmax','gradient-descent','hill'].map(experiment).join('')))
+  }
+  const pages=[['index.html'],['posts.html'],['about.html'],...articles.map(a=>[a.path,a])]
+  if(!site.preview) {
+    mkdirSync(out+'/share/posts',{recursive:true})
+    for (const [path,article] of pages) {
+      const {card,title,label}=pageInfo(site,path,article)
+      write(card,shareCard(site,title,label))
+    }
+  }
+  const locations=pages.map(([path,article])=>{
+    const last=article?`<lastmod>${article.updated}</lastmod>`:''
+    const {url}=pageInfo(site,path,article)
+    return `<url><loc>${escape(url)}</loc>${last}</url>`
+  })
+  write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locations.join('\n')}\n</urlset>`)
   write('feed.xml',feed(site,articles))
   write('robots.txt',site.preview?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+site.url+'/sitemap.xml\n')
   write('.nojekyll','')

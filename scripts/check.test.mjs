@@ -5,6 +5,8 @@ import {resolve,dirname} from 'node:path'
 import {parse} from 'yaml'
 import MarkdownIt from 'markdown-it'
 import {changedPages, fingerprint, snapshot, submit} from './indexnow.mjs'
+import {enableExperiments} from './experiments.mjs'
+import {validDate,metadata} from './metadata.mjs'
 
 const folder='dist-live'
 const load=path=>readFileSync(folder+'/'+path,'utf8')
@@ -14,6 +16,61 @@ test('Google Search Console proof stays at the site root and outside the sitemap
   assert.equal(load(googleProof).trim(),'google-site-verification: '+googleProof)
   assert.equal(load(googleProof),readFileSync('public/'+googleProof,'utf8'))
   assert.ok(!load('sitemap.xml').includes(googleProof))
+})
+test('Social cards and structured data agree with the published page URLs',()=>{
+  const root=load('robots.txt').match(/Sitemap: (https:\/\/[^\s]+)\/sitemap\.xml/)[1]
+  const links=new Set()
+  for(const path of pages){
+    const html=load(path)
+    if(path==='404.html'){
+      assert.match(html,/name="robots" content="noindex"/)
+      assert.doesNotMatch(html,/application\/ld\+json|og:image/)
+      continue
+    }
+    const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+    const slug=path==='index.html'?'':path.replaceAll('\\','/')
+    assert.equal(data.url,root+'/'+slug)
+    assert.ok(html.includes('rel="canonical" href="'+data.url+'"'))
+    assert.equal(data.image,root+'/share/'+(slug||'index.html').replace(/\.html$/,'.png'))
+    assert.ok(html.includes('property="og:image" content="'+data.image+'"'))
+    assert.ok(html.includes('name="twitter:image" content="'+data.image+'"'))
+    const png=readFileSync(folder+data.image.slice(root.length))
+    assert.equal(png.subarray(1,4).toString(),'PNG')
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630])
+    links.add(data.image)
+    if(slug.startsWith('posts/')){
+      assert.equal(data['@type'],'BlogPosting')
+      assert.equal(data.author.url,root+'/about.html')
+      assert.ok(validDate(data.datePublished)&&validDate(data.dateModified)&&data.dateModified>=data.datePublished)
+      assert.ok(load('sitemap.xml').includes('<loc>'+data.url+'</loc><lastmod>'+data.dateModified+'</lastmod>'))
+    }
+  }
+  assert.equal(links.size,pages.length-1)
+  assert.equal(validDate('2025-02-29'),false)
+  const test=metadata({name:'Blog',url:root},'posts/example.html',{title:'</script><script>',summary:'<','category':'Test'},s=>String(s).replaceAll('<','&lt;'))
+  assert.equal((test.match(/<\/script>/g)||[]).length,1)
+})
+test('The public email only appears on About',()=>{
+  const {email}=JSON.parse(readFileSync('site.json','utf8'))
+  if(!email) return
+  assert.ok(load('about.html').includes('href="mailto:'+email+'"'))
+  assert.match(load('about.html'),/id="copy-email"/)
+  for(const path of pages.filter(p=>p!=='about.html'))assert.ok(!load(path).includes(email))
+})
+test('Markdown experiments are isolated, repeatable and absent from code samples',()=>{
+  const md=MarkdownIt({html:false}).use(enableExperiments)
+  for(const kind of ['hill','softmax','gradient-descent']){
+    const tag='[experiment:'+kind+']'
+    const output=md.render(tag+'\n\n'+tag)
+    assert.equal((output.match(/data-experiment=/g)||[]).length,2)
+    assert.ok(output.includes('data-experiment="'+kind+'"'))
+    assert.doesNotMatch(md.render('```text\n'+tag+'\n```'),/data-experiment=/)
+    assert.doesNotMatch(md.render('`'+tag+'`'),/data-experiment=/)
+  }
+  assert.match(md.render('[hill-demo]'),/data-experiment="hill"/)
+  assert.throws(()=>md.render('[experiment:unknown]'),/Unknown experiment/)
+  assert.equal(existsSync(folder+'/experiments.html'),false)
+  for(const path of pages)assert.equal(load(path).includes('experiments.js?v='),load(path).includes('data-experiment='))
 })
 test('Every local destination and fragment exists',()=>{
   for(const page of pages){

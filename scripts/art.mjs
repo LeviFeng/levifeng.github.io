@@ -5,7 +5,7 @@ const points = ps => ps.map(([x,y])=>`${n(x)},${n(y)}`).join(' ')
 const line = (ps, extra='') => `<polyline points="${points(ps)}" ${extra}/>`
 const path = (d, extra='') => `<path d="${d}" ${extra}/>`
 const dot = (x,y,r,extra='') => `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" ${extra}/>`
-function project(u, v) {
+export function project(u, v) {
   const bump = (x,y,w,h) => Math.exp(-(((u-x)/w)**2+((v-y)/h)**2))
   const z = 166*bump(.635,.42,.174,.35) + 69*bump(.302,.28,.2,.28)
     + 48*bump(.94,.86,.175,.29) + 30*bump(.35,1,.21,.22)
