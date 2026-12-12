@@ -1,6 +1,8 @@
 import {landscape} from './art.mjs'
 export const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const svgPaths = {
+ play:'<path d="m7 4 12 8-12 8Z" fill="currentColor" stroke-width="1"/>',
+ pause:'<path d="M8 5v14m8-14v14" stroke-width="3"/>',
  search:'<circle cx="10.8" cy="10.8" r="7.4"/><path d="m16.5 16.5 4.5 4.5"/>',
  moon:'<path d="M21 13a9 9 0 0 1-10-10A9.2 9.2 0 1 0 21 13Z"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 19l-1.5-1.5M5 19l1.5-1.5M19 5l-1.5 1.5"/>',
@@ -51,9 +53,10 @@ ${article?`<meta property="article:published_time" content="${article.date}">`:'
 <link rel="icon" href="${prefix}mark.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="${name}" href="${prefix}feed.xml">
 <script>try{if(localStorage.getItem('blog-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
-<link rel="stylesheet" href="${prefix}style.css">
+<link rel="stylesheet" href="${prefix}${site.assets['style.css']}">
 ${article?.html.includes('class="katex')?`<link rel="stylesheet" href="${prefix}math/katex.min.css">`:''}
-<script src="${prefix}site.js" defer></script>
+<script src="${prefix}${site.assets['site.js']}" defer></script>
+${pagePath==='index.html'?`<script src="${site.assets['terrain.js']}" defer></script>`:''}
 </head>
 <body id="top" data-prefix="${prefix}">
 <a class="skip" href="#main">Skip to content</a>
@@ -84,7 +87,11 @@ ${article?.html.includes('class="katex')?`<link rel="stylesheet" href="${prefix}
    <div class="hero-copy"><h1>${name}<span>.</span></h1>
    <p>${intro}</p>
    <div class="links">${github||`<a href="about.html">About me ${icon('northeast',15)}</a>`}<b></b>${rss}</div></div>
-   ${landscape()}
+   <div class="terrain">
+     ${landscape()}
+     <canvas width="600" height="318" aria-hidden="true"></canvas>
+     <button hidden type="button" class="motion" aria-label="Pause animation">${icon('pause',16)}${icon('play',16)}</button>
+   </div>
   </section>
   <section class="latest"><div class="section-title"><h2>Latest posts</h2><a href="posts.html">View all posts ${icon('right',17)}</a></div>
   ${list(articles.slice(0,4))}</section>`)

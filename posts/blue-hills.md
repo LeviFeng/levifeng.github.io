@@ -2,7 +2,7 @@
 title: Drawing the blue hills on this site
 date: 2026-12-12
 category: Graphics
-summary: A grid, a little math, and a slider to play with the shape of a hill.
+summary: Shape a hill with a slider, then see how two waves set the grid in motion.
 cover: hill
 ---
 The blue landscape on the [home page](../index.html) starts as a flat sheet of graph paper. Pick a point near the middle and pull it up. The lines bend around it. Pull up another point a little farther away and you get a ridge.
@@ -39,6 +39,23 @@ Increasing $u$ moves a point to the right. Increasing $v$ moves it down and left
 
 ## From one hill to a landscape
 
-The demo draws 29 rows. The home page also connects adjacent rows, adds several hills of different widths, and subtracts a small one to carve out a valley. Some grid lines disappear behind the tallest peak because the rows are drawn from back to front.
+The demo draws 29 rows. The home page also connects adjacent rows and adds several hills of different widths. Subtracting two smaller hills carves out the valleys. Some grid lines disappear behind the tallest peak because the rows are drawn from back to front.
 
-The home page drawing only needs to be calculated once. The build script saves the resulting SVG inside the page. The little hill above has a different job, so it recalculates the points whenever you move the slider.
+## Set the surface in motion
+
+Try watching the blue dot near the peak on the home page. It moves with the grid. The hill holds its shape while smaller waves run across it.
+
+The build script saves a still drawing as SVG. In the browser, a canvas reads the original points from that drawing and adds a small offset to each one. Here is the vertical part of the motion at full strength, away from the top edge.
+
+```js
+function wave(u, v, seconds) {
+  return 9 * Math.sin(8 * u + 3 * v - 0.86 * seconds)
+       + 5 * Math.sin(5 * u - 5 * v + 0.54 * seconds)
+}
+```
+
+The first wave travels roughly to the right, and the second crosses it at an angle. Together they can move a point by at most 14 drawing units. Each frame starts from the same original coordinates. If you added the offset to the previous frame instead, the shape would depend on how many frames the browser happened to draw.
+
+Move the pointer over the grid and a small patch rises toward it. The effect fades to zero at the edge of a circle, so the rest of the landscape keeps moving undisturbed.
+
+The [drawing code](https://github.com/LeviFeng/levifeng.github.io/blob/main/scripts/art.mjs) and the [animation code](https://github.com/LeviFeng/levifeng.github.io/blob/main/public/terrain.js) live in separate files. If you want to experiment, try removing the second wave. The regularity of the first one becomes much easier to see.

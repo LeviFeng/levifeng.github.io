@@ -2,7 +2,7 @@
 title: How this blog goes from Markdown to HTML
 date: 2026-12-12
 category: Engineering
-summary: A look at the small build script that turns a folder of notes into a website.
+summary: Build a working page from a Markdown file with Node.js and two small packages.
 cover: layers
 ---
 
@@ -30,19 +30,42 @@ Start with four numbers and split them into two batches.
 
 The filename gives the article its address. That lets me edit a title later without breaking a link someone has saved.
 
-## Doing the work once
+## Build a page you can open
 
-A Node.js script reads the files and turns their contents into HTML. The core operation is simple enough to try on its own.
+Save the example above as `note.md` in an empty directory. With Node.js installed, run the following commands in that directory.
 
-```js
-import MarkdownIt from 'markdown-it'
-
-const md = new MarkdownIt()
-const html = md.render('## A tiny experiment')
-console.log(html)
+```sh
+npm init -y
+npm install markdown-it yaml
 ```
 
-The output is a heading wrapped in an `<h2>` element. The full script also builds a table of contents, highlights code, and typesets equations. It does that work once, when the site is built.
+Save this small script as `build.mjs`. The first step is easy to miss. The block between the dashed lines is metadata, so the script needs to separate it from the body before rendering the Markdown.
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs'
+import MarkdownIt from 'markdown-it'
+import { parse } from 'yaml'
+
+const source = readFileSync('note.md', 'utf8').replace(/\r\n/g, '\n')
+const header = source.match(/^---\n([\s\S]*?)\n---\n/)
+if (!header) throw new Error('Expected a metadata block')
+
+const { title } = parse(header[1])
+const md = new MarkdownIt({ html: false })
+const safeTitle = md.utils.escapeHtml(title)
+const body = md.render(source.slice(header[0].length))
+writeFileSync('index.html', `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>${safeTitle}</title>
+<h1>${safeTitle}</h1>
+${body}
+</html>`)
+```
+
+Run `node build.mjs` and open `index.html`. You should see “Why loss curves wiggle” at the top, followed by the smaller heading “A tiny experiment” and a single paragraph.
+
+Now change the title in `note.md` and refresh the page. Nothing changes until you run the script again. That's the difference between the source on your desk and the copy a reader sees.
 
 ## One edit, several places
 
@@ -54,4 +77,4 @@ There's a cost to this approach. Searching the article text in the browser means
 
 The output is a directory of ordinary files. It can be opened on a laptop or hosted on a static service such as GitHub Pages. Once the host has a copy, the browser fetches the finished page from there.
 
-That's the part I like most. The next time I have a question worth exploring, I can start with a blank text file.
+On this blog, a push to the main branch starts a [GitHub Actions workflow](https://github.com/LeviFeng/levifeng.github.io/blob/main/.github/workflows/pages.yml). It runs the [full build script](https://github.com/LeviFeng/levifeng.github.io/blob/main/scripts/build.mjs), checks the links and feeds, and publishes the finished directory. That last step is what lets the laptop go to sleep.

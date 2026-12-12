@@ -1,5 +1,6 @@
 import {cpSync,copyFileSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync,lstatSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
+import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import MarkdownIt from 'markdown-it'
 import {katex} from '@mdit/plugin-katex'
@@ -75,6 +76,12 @@ export function build(baseUrl=process.env.SITE_URL, demos=process.argv.includes(
   const out=site.preview?(demos?'dist-examples':'dist'):'dist-live'
   const write=(file,content)=>writeFileSync(out+'/'+file,content)
   const articles=getArticles(site.preview && demos)
+  // Keep offline paths plain. On Pages, changing an asset gives it a fresh URL.
+  site.assets = {}
+  for(const file of ['style.css','site.js','terrain.js']){
+    const hash=createHash('sha256').update(read('public/'+file)).digest('hex').slice(0,12)
+    site.assets[file]=site.preview?file:file+'?v='+hash
+  }
   const mark=read('public/mark.svg').replace('<svg ','<svg aria-hidden="true" ')
   const views=templates(site,articles,mark,md.render(read('about.md')))
   if(existsSync(out)){

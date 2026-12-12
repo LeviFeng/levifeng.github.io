@@ -44,19 +44,28 @@ nav [aria-current]::after{content:'';position:absolute;bottom:-1px;left:0;right:
 .icon:hover{background:var(--soft)}
 .i-sun,[data-theme=dark] .i-moon{display:none}
 [data-theme=dark] .i-sun{display:block}
-.hero{display:flex;align-items:center;min-height:383px;position:relative;isolation:isolate;margin:12px 0 28px}
-.hero-copy{padding:10px 0}
+.hero{display:flex;align-items:center;min-height:354px;position:relative;isolation:isolate;margin:10px 0 22px}
+.hero-copy{padding:10px 0;position:relative;z-index:1}
 h1{font-size:clamp(42px,5vw,58px);line-height:1.1;font-weight:660;letter-spacing:-.052em}
 h1 span{color:var(--blue)}
-.hero h1{font-size:clamp(66px,6.3vw,86px);letter-spacing:-.053em;font-weight:650;line-height:1.12;margin-left:-.045em}
+.hero h1{font-size:clamp(50px,4.95vw,63px);letter-spacing:-.052em;font-weight:640;line-height:1.12;margin-left:-.045em}
 .hero h1 span{margin-left:.02em}
-.hero p{margin-top:18px;font-size:19px;line-height:1.62;letter-spacing:-.016em;color:var(--text);max-width:min(430px,39vw);text-wrap:pretty}
+.hero p{margin-top:15px;font-size:18px;line-height:1.62;letter-spacing:-.016em;color:var(--text);max-width:min(410px,39vw);text-wrap:pretty}
 .links{gap:19px;flex-wrap:wrap;margin-top:27px}
 .links a,.section-title a,.back,.end a,.end button,footer a{gap:7px;font-size:14px;font-weight:530}
 .links a{font-size:15px}
 .links b{width:1px;height:15px;background:var(--rule)}
 .links svg,.section-title a svg{stroke-width:1.9}
-.terrain{position:absolute;z-index:-1;right:-4.2%;top:50%;transform:translateY(-49%);width:59%;height:auto;pointer-events:none}
+.terrain{position:absolute;right:-4%;top:50%;transform:translateY(-49%);width:58%;aspect-ratio:600/318;user-select:none;isolation:isolate}
+.terrain>svg,.terrain canvas{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.terrain canvas{mask-image:radial-gradient(ellipse 54% 54% at 53% 49%,#000 48%,#000b 78%,transparent)}
+.terrain.enhanced .static-mesh{display:none}
+.terrain:before{content:"";position:absolute;inset:3% 0 0;z-index:-1;background:radial-gradient(ellipse closest-side at 58% 50%,#4675ff0d,transparent)}
+[data-theme=dark] .terrain:before{background:radial-gradient(ellipse closest-side at 58% 50%,#2661eb22,transparent)}
+.motion{position:absolute;right:6.5%;bottom:5%;border:1px solid var(--rule);border-radius:50%;width:32px;height:32px;display:grid;place-items:center;color:var(--muted);background:var(--paper)}
+.motion:hover,.motion:focus-visible{background:var(--wash);border-color:transparent}
+.motion .i-play,.motion.paused .i-pause{display:none}
+.motion.paused .i-play{display:block}
 .latest,.archive{padding-bottom:78px}
 .section-title{justify-content:space-between;padding-bottom:19px;border-bottom:1px solid var(--rule)}
 h2{font-size:29px;font-weight:650;letter-spacing:-.04em;line-height:1.3}
@@ -148,7 +157,7 @@ dialog::backdrop{background:#0b12265c;backdrop-filter:blur(4px)}
  .wrap{width:89%}
  .hero{min-height:335px;margin:5px 0 26px}
  .hero p{font-size:17px;max-width:41vw}
- .hero h1{font-size:6.9vw}
+ .hero h1{font-size:clamp(46px,5.3vw,51px)}
  .entry{gap:22px}
  .entry img{width:150px}
  .entry h3{font-size:20px}
@@ -165,10 +174,11 @@ dialog::backdrop{background:#0b12265c;backdrop-filter:blur(4px)}
  .icon{height:36px;width:34px}
  .hero{margin:0 0 38px;min-height:0;display:block;padding-top:48px}
  .hero-copy{padding:0}
- .hero h1{font-size:clamp(50px,11vw,66px)}
+ .hero h1{font-size:clamp(41px,9vw,48px)}
  .hero p{margin-top:13px;max-width:415px}
  .links{margin-top:19px}
  .terrain{position:relative;transform:none;top:auto;right:auto;width:min(105%,470px);margin:12px auto -18px}
+ .motion{bottom:0;right:2.5%}
  .section-title{padding-bottom:14px}
  h2{font-size:24px}
  .section-title a{font-size:13px;gap:6px}
@@ -211,4 +221,15 @@ dialog::backdrop{background:#0b12265c;backdrop-filter:blur(4px)}
  .entry .meta time{font-size:10.5px}
  .entry .meta{gap:5px}
 }
+@media(prefers-reduced-motion:no-preference){
+ .entry img,.section-title a svg,.links svg{transition:transform .28s cubic-bezier(.2,.7,.3,1)}
+ .entry:is(:hover,:focus-visible) img{transform:translateY(-2px)}
+ .links a:hover svg{transform:translateY(-2px)}
+ .section-title a:hover svg{transform:translateX(3px)}
+ @supports(animation-timeline:scroll()){
+   article::before{content:'';position:fixed;inset:0 0 auto;z-index:2;height:2px;background:var(--blue);transform-origin:left;animation:reading linear both;animation-timeline:scroll(root)}
+   @keyframes reading{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+ }
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.terrain canvas,.motion{display:none}.terrain.enhanced .static-mesh{display:block}}

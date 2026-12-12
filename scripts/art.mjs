@@ -18,13 +18,13 @@ export function landscape() {
   const strips = mesh.map((row,i)=>{
     const sides = i?row.map(([x,y],j)=>`M${points([mesh[i-1][j],[x,y]])}`).join(''):''
     const mask = i?line([...mesh[i-1],...row.slice().reverse()],'stroke="none" fill="var(--paper)" opacity=".94"'):''
-    return mask + path(sides,'opacity=".65"') + line(row)
+    return mask + path(sides,'opacity=".65"') + line(row,'class="ridge"')
   }).join('\n')
   const markers = [[.63,.35],[.303,.31],[.82,.8],[.43,.74]].map(([u,v],i)=>{
     const [x,y] = project(u,v)
     return dot(x,y,6.8,'fill="var(--blue)" opacity=".1"')+dot(x,y,3.3,'fill="var(--blue)" stroke="var(--paper)" stroke-width="1.2"')
   }).join('')
-  return `<svg class="terrain" aria-hidden="true" viewBox="0 0 600 318">
+  return `<svg aria-hidden="true" viewBox="0 0 600 318">
     <defs>
       <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="var(--blue)" opacity=".26"/></pattern>
       <radialGradient id="halo" cx=".54" cy=".49" r=".53"><stop offset="0.47" stop-color="white"/><stop offset=".78" stop-color="white" stop-opacity=".72"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
@@ -32,10 +32,10 @@ export function landscape() {
     </defs>
     <g mask="url(#fade)">
       <rect width="600" height="318" fill="url(#dots)"/>
-      <g stroke="var(--lineart)" stroke-width=".82" stroke-linejoin="round" fill="none">${strips}</g>
+      <g class="static-mesh" stroke="var(--lineart)" stroke-width=".82" stroke-linejoin="round" fill="none">${strips}</g>
     </g>
     <g fill="none" stroke="var(--blue)" opacity=".55" stroke-width="1.1">${[[128,74],[486,47],[559,200],[235,288],[51,183]].map(([x,y])=>path(`M${x-4} ${y}h8m-4 -4v8`)).join('')}</g>
-    ${markers}
+    <g class="static-mesh">${markers}</g>
   </svg>`
 }
 

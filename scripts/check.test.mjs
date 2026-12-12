@@ -21,6 +21,20 @@ test('Every local destination and fragment exists',()=>{
     }
   }
 })
+test('Only the homepage animates the fallback landscape',()=>{
+  const home=load('index.html')
+  assert.match(home,/<script src="terrain\.js\?v=[a-f0-9]+" defer>/)
+  assert.match(home,/<button hidden [^>]*class="motion" [^>]*aria-label="Pause animation"/)
+  assert.match(home,/<canvas [^>]*aria-hidden="true"/)
+  assert.match(home,/<g class="static-mesh"/)
+  const rows=[...home.matchAll(/<polyline points="([^"]+)" class="ridge"/g)]
+  assert.ok(rows.length>1)
+  const widths=rows.map(row=>row[1].split(' ').length)
+  assert.ok(widths[0]>1 && widths.every(w=>w===widths[0]))
+  for(const page of pages){
+    if(page!=='index.html')assert.doesNotMatch(load(page),/<script src="[^"]*terrain\.js/)
+  }
+})
 test('Feed, sitemap and search cover only public posts',()=>{
   const sitemap=load('sitemap.xml'), rss=load('feed.xml')
   const posts=pages.filter(p=>p.startsWith('posts/')||p.startsWith('posts\\'))
